@@ -66,6 +66,7 @@
           <noscript><p>This form needs JavaScript. Please enable it to respond.</p></noscript>
           <form id="rsvp-form">
             <div class="field"><label for="name">Your name<span class="required" aria-hidden="true">*</span></label><input class="text-input" id="name" name="name" autocomplete="name" placeholder="First and last name" maxlength="160" required></div>
+            <div class="field"><label for="email">Your email address<span class="required" aria-hidden="true">*</span></label><input class="text-input" id="email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com" maxlength="254" required></div>
             <fieldset class="field"><legend>Which parts will you join?</legend><p class="hint">Select all that apply. Leave them all off if you can’t make it.</p><div class="event-options">
               <label class="event-choice"><input type="checkbox" name="events" value="defense"><strong>Public defense</strong><small>15:30–17:00</small></label>
               <label class="event-choice"><input type="checkbox" name="events" value="reception"><strong>Reception</strong><small>17:00–17:30</small></label>
@@ -74,7 +75,7 @@
             <hr class="form-divider">
             <fieldset class="field"><legend>Would you like a printed copy of the thesis?</legend><div class="radio-row"><label><input type="radio" name="thesis" value="no" checked>No</label><label><input type="radio" name="thesis" value="yes">Yes</label></div></fieldset>
             <fieldset class="field" id="guests-question"><legend>Will you bring someone?</legend><div class="radio-row"><label><input type="radio" name="plusOnes" value="0" checked>No</label><label><input type="radio" name="plusOnes" value="1">Plus one</label><label><input type="radio" name="plusOnes" value="2">Plus two</label></div></fieldset>
-            <div class="field"><label for="remarks">Questions or remarks</label><p class="hint" id="remarks-hint">Dietary wishes, arriving late, anything you’d like me to know.</p><textarea id="remarks" name="remarks" maxlength="3000" aria-describedby="remarks-hint"></textarea></div>
+            <div class="field"><label for="remarks">Questions or remarks</label><p class="hint" id="remarks-hint">Dietary wishes, arriving late, anything you’d like me to know.</p><textarea id="remarks" name="remarks" maxlength="2700" aria-describedby="remarks-hint"></textarea></div>
             <div class="honeypot" aria-hidden="true"><label for="website">Leave this field blank</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
             <button class="submit" id="submit-rsvp" type="submit" disabled>RSVP opens soon</button>
             <p class="form-status" id="form-status" role="status" aria-live="polite">The form will be ready once the invitation is final.</p>
@@ -119,8 +120,11 @@
       document.getElementById("name").setCustomValidity("");const events=selectedEvents();
       if(!events.length&&plusOneCount()>0){formStatus.textContent="Please select which parts of the day you’ll join, or select No for bringing someone.";return;}
       const guests=Array.from({length:plusOneCount()},()=>({}));
+      const email=document.getElementById("email").value.trim();
+      // Include the address in the existing saved field for the deployed Google receiver.
+      const remarks=["Email: "+email,document.getElementById("remarks").value.trim()].filter(Boolean).join("\n\n");
       requestId=requestId||newId();
-      const payload={requestId,name:document.getElementById("name").value.trim(),events,guests,thesis:form.elements.thesis.value,remarks:document.getElementById("remarks").value.trim(),website:document.getElementById("website").value,elapsedMs:Date.now()-startedAt};
+      const payload={requestId,name:document.getElementById("name").value.trim(),email,events,guests,thesis:form.elements.thesis.value,remarks,website:document.getElementById("website").value,elapsedMs:Date.now()-startedAt};
       lastSubmitted=payload;setPending(true);submitButton.textContent="Sending…";formStatus.textContent="Sending your RSVP. Please keep this page open.";
       const transport=document.createElement("form");transport.method="post";transport.action=RSVP_ENDPOINT;transport.target="rsvp-confirmation";transport.hidden=true;const data=document.createElement("input");data.type="hidden";data.name="payload";data.value=JSON.stringify(payload);transport.append(data);document.body.append(transport);transport.submit();transport.remove();
       timeoutId=setTimeout(()=>{setPending(false);submitButton.textContent="Try again";formStatus.textContent="We couldn’t confirm that your reply was saved. Please try again. Retrying this reply won’t create a duplicate.";},30000);
